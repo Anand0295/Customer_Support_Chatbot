@@ -1,13 +1,37 @@
-"""Customer Support Chatbot - Streamlit Application."""
+"""Customer Support Chatbot - Persistent SQLite Ticket Queue & CSV Export."""
 
 from __future__ import annotations
 
+import sqlite3
 from datetime import datetime, timezone
+from pathlib import Path
 
 import pandas as pd
 import streamlit as st
 
 st.set_page_config(page_title="Customer Support Chatbot", layout="wide")
+
+DB_PATH = Path(__file__).resolve().parent / "support_tickets.db"
+
+
+def get_conn() -> sqlite3.Connection:
+    conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS tickets (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            ticket_code TEXT NOT NULL,
+            email TEXT NOT NULL,
+            order_id TEXT NOT NULL,
+            summary TEXT NOT NULL,
+            status TEXT NOT NULL,
+            created_utc TEXT NOT NULL
+        )
+        """
+    )
+    conn.commit()
+    return conn
+
 
 FAQ = {
     "refund": "To request a refund, provide your order ID. Refunds process within 5-7 business days.",
@@ -34,14 +58,18 @@ def support_reply(text: str) -> tuple[str, str]:
     return "I can assist with refunds, shipping, orders, cancellations, and password resets.", "General"
 
 
+conn = get_conn()
+
 if "support_msgs" not in st.session_state:
     st.session_state.support_msgs = [{"role": "assistant", "content": "Welcome to Customer Support. How can I assist you today?"}]
-if "tickets" not in st.session_state:
-    st.session_state.tickets = []
+
+rows = conn.execute(
+    "SELECT ticket_code, email, order_id, summary, status, created_utc FROM tickets ORDER BY id DESC"
+).fetchall()
 
 with st.sidebar:
     st.header("Support Desk")
-    st.metric("Open Tickets", len(st.session_state.tickets))
+    st.metric("Stored Tickets", len(rows))
 
 st.title("Customer Support Chatbot")
 col_chat, col_ticket = st.columns([1.3, 1.0])
@@ -67,16 +95,23 @@ with col_ticket:
         order_id = st.text_input("Order ID", value="ORD-1042")
         issue_desc = st.text_area("Issue Summary", value="Package delayed beyond expected delivery window.")
         if st.button("Submit Ticket", type="primary", use_container_width=True):
-            st.session_state.tickets.insert(0, {
-                "Ticket ID": f"TKT-{1001 + len(st.session_state.tickets)}",
-                "Email": cust_email,
-                "Order ID": order_id,
-                "Summary": issue_desc,
-                "Created (UTC)": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"),
-            })
-            st.success("Support ticket created.")
+            code = f"TKT-{1001 + len(rows)}"
+            ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
+            conn.execute(
+                "INSERT INTO tickets (ticket_code, email, order_id, summary, status, created_utc) VALUES (?, ?, ?, ?, ?, ?)",
+                (code, cust_email, order_id, issue_desc, "Open", ts),
+            )
+            conn.commit()
+            st.rerun()
 
-    if st.session_state.tickets:
+    if rows:
         with st.container(border=True):
-            st.subheader("Ticket Queue")
-            st.dataframe(pd.DataFrame(st.session_state.tickets), use_container_width=True, hide_index=True)
+            st.subheader("Persistent Ticket Queue")
+            df_t = pd.DataFrame(rows, columns=["Ticket ID", "Email", "Order ID", "Summary", "Status", "Created (UTC)"])
+            st.dataframe(df_t, use_container_width=True, hide_index=True)
+            st.download_button(
+                "Export Tickets (CSV)",
+                data=df_t.to_csv(index=False).encode("utf-8"),
+                file_name="support_tickets.csv",
+                mime="text/csv",
+            )

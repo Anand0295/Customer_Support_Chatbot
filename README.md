@@ -1,12 +1,12 @@
 # Customer_Support_Chatbot
 
-faq support bot + sentiment detector + live ticket queue on streamlit.
+faq support bot + sentiment detector + sqlite ticket queue with csv export on streamlit.
 
 ## what it does
-matches common support queries (refunds, shipping, orders, cancellations, passwords), flags negative sentiment, and lets users log support tickets into a live session queue.
+matches support faqs, detects sentiment, persists tickets to sqlite (support_tickets.db), and exports the queue as csv.
 
 ## what's not working / current limits
-tickets are stored in session memory rather than exported to a persistent crm or csv backend.
+uses local sqlite inside the container rather than an external ticketing crm webhook.
 
 ## live app
 [https://anand0295-customer-support-chatbot-app-a03xhp.streamlit.app/](https://anand0295-customer-support-chatbot-app-a03xhp.streamlit.app/)
