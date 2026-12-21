@@ -1,12 +1,34 @@
-# Customer_Support_Chatbot
+# Customer Support Chatbot - FAQ & SQLite Ticket Desk
 
-faq support bot + sentiment detector + sqlite ticket queue with csv export on streamlit.
+## About Project
 
-## what it does
-matches support faqs, detects sentiment, persists tickets to sqlite (support_tickets.db), and exports the queue as csv.
+Customer Support Chatbot automates first-line customer inquiries across refunds, shipping, order tracking, cancellations, and account access while detecting positive or negative sentiment.
 
-## what's not working / current limits
-uses local sqlite inside the container rather than an external ticketing crm webhook.
+Users can log support tickets directly into a persistent **SQLite** database (`support_tickets.db`) and export the queue as CSV.
 
-## live app
+## Key Features
+
+- **faq_intents:** Keyword-matched responses for common e-commerce support topics.
+- **sentiment_score:** Lexicon-based polarity check flagging frustrated customers.
+- **tickets:** Persistent SQLite ticket records with email, order ID, summary, status, and UTC timestamp.
+
+## Potential Applications
+
+- Automated e-commerce customer support triage and ticket intake.
+- Support queue logging and CSV reporting for operations teams.
+
+## Learning Objectives
+
+- Combine rule-based FAQ routing and sentiment scoring with SQLite persistence.
+- Build two-column interactive chat + ticket management workflows in Streamlit.
+
+## Project Characteristics
+
+- **Storage:** SQLite (`support_tickets.db`) + CSV export
+- **Domain:** Customer Support Automation and NLP
+
+This project is structured for reproducible exploration and clean deployment on Streamlit Community Cloud.
+
+## Live App
+
 [https://anand0295-customer-support-chatbot-app-a03xhp.streamlit.app/](https://anand0295-customer-support-chatbot-app-a03xhp.streamlit.app/)
